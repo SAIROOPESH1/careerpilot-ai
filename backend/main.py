@@ -77,3 +77,9 @@ def health():
         "environment": cfg.app_env,
         "database": engine.dialect.name,
     }
+
+
+from . import career, activity
+
+app.include_router(career.router)
+app.include_router(activity.router)

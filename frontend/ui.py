@@ -1,0 +1,63 @@
+import os,time,json
+import streamlit as st
+import plotly.express as px
+import httpx
+from dotenv import load_dotenv
+load_dotenv()
+BASE=os.getenv("BACKEND_API_URL","http://127.0.0.1:8000").rstrip("/")
+ss=st.session_state
+levels=["Beginner","Intermediate","Advanced"]
+categories=["Technical","HR","Behavioral","Aptitude","Programming","Coding"]
+statuses=["Interested","Saved","Applied","Online Assessment","Interview Scheduled","Interview Completed","Offer Received","Rejected","Withdrawn"]
+def api(path,method="GET",body=None,**kwargs):
+ headers={"Authorization":"Bearer "+ss.token} if ss.get("token") else {}
+ try:
+  r=httpx.request(method,BASE+path,json=body,headers=headers,timeout=100,**kwargs)
+ except httpx.HTTPError:
+  st.error("API unavailable. Start the backend and check BACKEND_API_URL.")
+  st.stop()
+ if r.status_code==401 and ss.get("token"):
+  ss.clear()
+  st.rerun()
+ if not r.is_success:
+  st.error(r.json().get("detail","Request failed") if "json" in r.headers.get("content-type","") else "Service error")
+  st.stop()
+ return r.json()
+def post(path,body=None,**kw):return api(path,"POST",body,**kw)
+def refresh(msg):
+ ss.flash=msg
+ st.rerun()
+def heading(title,subtitle):
+ st.title(title)
+ st.caption(subtitle)
+def metric(items):
+ for col,(name,value) in zip(st.columns(len(items)),items.items()):
+  col.metric(name,"—" if value is None else value,border=True)
+def chart(counts,title):
+ if not counts:
+  st.info("Your chart will appear as you add records.")
+  return
+ fig=px.bar(x=list(counts),y=list(counts.values()),text_auto=True,color=list(counts),color_discrete_sequence=["#5558D9","#2887C8","#7C58CB","#139F93","#6E85EA"])
+ fig.update_layout(title=title,height=270,margin=dict(t=48,l=10,r=10,b=10),xaxis_title=None,yaxis_title=None,showlegend=False)
+ st.plotly_chart(fig,width="stretch")
+def tags(items):
+ if items:st.write("  ·  ".join(items))
+ else:st.caption("None identified")
+def choose(label,items,key=None,optional=False):
+ if not items and not optional:
+  st.info("Upload a resume in Resume analyzer." if label=="Resume" else "Add a role or load examples in Job discovery.")
+  st.stop()
+ labels={i["id"]:i.get("name") or i["title"]+" · "+i["company"] for i in items}
+ return st.selectbox(label,([None] if optional else [])+list(labels),format_func=lambda x:f"{labels[x]}  ·  #{x}" if x else "None",key=key)
+def pair():
+ return dict(resume_id=choose("Resume",api("/resumes")),job_id=choose("Target role",api("/jobs")))
+def export(label,result):
+ st.download_button("Download "+label,json.dumps(result,indent=2,ensure_ascii=False),label+".json","application/json")
+def run(body):
+ rid=post("/workflows",body)["id"]
+ with st.spinner("Coordinating agents…"):
+  for _ in range(60):
+   time.sleep(.65)
+   r=api(f"/workflows/{rid}")
+   if r["status"]!="running":return r
+ return r
