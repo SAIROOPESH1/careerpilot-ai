@@ -1,0 +1,1 @@
+Read PROJECT_PROGRESS.md and ERROR_LOG.md, run git status and git log -3. Continue at the latest next task, keeping existing work and running .venv\Scripts\python -m pytest after changes. Never push or deploy.

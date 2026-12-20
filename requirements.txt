@@ -1,0 +1,4 @@
+-r requirements-frontend.txt
+-r requirements-backend.txt
+pytest>=8,<10
+ruff
