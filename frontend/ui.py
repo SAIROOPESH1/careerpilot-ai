@@ -68,8 +68,9 @@ def heading(title, subtitle):
 
 
 def metric(items):
-    for col, (name, value) in zip(st.columns(len(items)), items.items()):
-        col.metric(name, "—" if value is None else value, border=True)
+    with st.container(horizontal=True):
+        for name, value in items.items():
+            st.metric(name, "—" if value is None else value, border=True, width=184)
 
 
 def chart(counts, title):
@@ -135,6 +136,7 @@ def export(label, result):
         json.dumps(result, indent=2, ensure_ascii=False),
         label + ".json",
         "application/json",
+        on_click="ignore",
     )
 
 

@@ -21,6 +21,29 @@ def test_pipeline(user, pair):
     assert good(user.get("/dashboard"))["progress"] > 0
 
 
+def test_demo_consistency(user, pair):
+    good(
+        user.put(
+            "/profile",
+            json=dict(
+                role="Intern", level="Beginner", minutes=30, skills=["git", "python"]
+            ),
+        )
+    )
+    result = good(user.post("/gaps", json=pair))
+    assert result["current"] == ["Git", "Python"]
+    run = workflow(user, "Resume Intelligence", **pair)
+    assert (
+        sorted(run["results"]["match"]["missing"])
+        == run["results"]["resume"]["missing"]
+    )
+    response = workflow(
+        user, "Career Assistant", message="Review my Python resume", kind="Resume"
+    )
+    answer = response["results"]["answer"]
+    assert "cv.docx" in answer and "Python" in answer and "{'skills'" not in answer
+
+
 def test_approval(user, pair):
     r = workflow(user, "Internship Discovery", **pair)
     assert r["status"] == "review", r

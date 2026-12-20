@@ -210,7 +210,10 @@ def gap(db: DB, uid: UID, body: s.Pair):
     text = owned(
         db, Document, uid, owned(db, Resume, uid, body.resume_id).document_id
     ).body
-    current = sorted(set(skills(text) + user_skills(db, uid)))
+    current = sorted(
+        {s.casefold(): s for s in user_skills(db, uid) + skills(text)}.values(),
+        key=str.casefold,
+    )
     return dict(current=current, match=result, gaps=roadmap.gaps(result, current))
 
 

@@ -18,13 +18,13 @@ def landing():
     st.html(
         """<div class="pilot"><b>CAREERPILOT AI &nbsp; / &nbsp; STUDENT WORKSPACE</b><h1>From a job description<br>to a plan for tomorrow.</h1><p>Compare your resume with a role, practice the interview and track every application in one place.</p></div>"""
     )
-    a, b, _ = st.columns([1, 1, 2])
-    if a.button("Create account", type="primary", width="stretch"):
-        ss.register = True
-        st.switch_page(auth_page)
-    if b.button("Sign in", width="stretch"):
-        ss.register = False
-        st.switch_page(auth_page)
+    with st.container(horizontal=True):
+        if st.button("Create account", type="primary", width=160):
+            ss.register = True
+            st.switch_page(auth_page)
+        if st.button("Sign in", width=140):
+            ss.register = False
+            st.switch_page(auth_page)
     st.subheader("How it works")
     for col, (icon, title, description) in zip(
         st.columns(3),
@@ -47,15 +47,14 @@ def landing():
         ],
     ):
         with col.container(border=True):
-            st.markdown(":blue[:material/" + icon + "]")
+            st.markdown(f":blue[:material/{icon}:]")
             st.markdown("**" + title + "**")
             st.write(description)
 
 
 def auth():
-    _, middle, _ = st.columns([1, 2, 1])
-    with middle:
-        with st.container(border=True):
+    with st.container(horizontal_alignment="center"):
+        with st.container(border=True, width=520):
             mode = st.radio(
                 "Account",
                 ["Sign in", "Register"],

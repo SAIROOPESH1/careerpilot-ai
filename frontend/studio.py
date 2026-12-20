@@ -68,22 +68,20 @@ def discovery():
         "Job discovery",
         "Your listings and fictional practice data. Ranking considers the 20 newest matching entries.",
     )
-    a, b = st.columns([3, 1])
-    with a.expander("Add a job or internship"):
+    with st.expander("Add a job or internship"):
         manual()
-    if b.button("Load demo listings"):
+    if st.button("Load demo listings"):
         post("/jobs/demo")
         refresh("Practice listings loaded.")
     with st.container(border=True):
-        cols = st.columns(4)
-        params = {
-            k: col.text_input(label)
-            for k, label, col in zip(
-                ["title", "skill", "location", "experience"],
-                ["Role", "Skill", "Location", "Experience"],
-                cols,
-            )
-        }
+        with st.container(horizontal=True):
+            params = {
+                k: st.text_input(label, width=180)
+                for k, label in zip(
+                    ["title", "skill", "location", "experience"],
+                    ["Role", "Skill", "Location", "Experience"],
+                )
+            }
         rid = choose("Rank by resume", api("/resumes"), optional=True)
         if rid:
             params["resume_id"] = rid
@@ -92,7 +90,7 @@ def discovery():
         st.info("Add a posting, load demo listings or broaden the search.")
     for j in jobs:
         with st.container(border=True):
-            a, b = st.columns([4, 1])
+            a, b = st.columns([2, 1])
             a.subheader(j["title"])
             a.text(
                 " · ".join(filter(None, [j["company"], j["location"], j["experience"]]))
@@ -101,18 +99,18 @@ def discovery():
             if "score" in j:
                 b.metric("Fit estimate", str(j["score"]) + "%")
             st.text(j["description"][:700])
-            left, m, r = st.columns(3)
+            actions = st.container(horizontal=True)
             key = str(j["id"])
-            if left.button(
+            if actions.button(
                 "Saved" if j["saved"] else "Save", key="s" + key, disabled=j["saved"]
             ):
                 post("/jobs/" + key + "/save")
                 refresh("Saved.")
-            if m.button("Track application", key="a" + key):
+            if actions.button("Track application", key="a" + key):
                 post("/jobs/" + key + "/track")
                 refresh("Added to tracker.")
             if j["link"]:
-                r.link_button("View posting", j["link"])
+                actions.link_button("View posting", j["link"])
 
 
 def match():

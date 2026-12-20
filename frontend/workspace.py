@@ -11,7 +11,6 @@ from ui import (
     heading,
     levels,
     metric,
-    pair,
     post,
     refresh,
     run,
@@ -34,22 +33,23 @@ def dashboard():
             "Latest fit / 100": d["compatibility"],
         }
     )
-    left, right = st.columns([3, 2])
-    with left.container(border=True):
+    overview = st.container(horizontal=True)
+    with overview.container(border=True, width=520):
         st.subheader("Application pipeline")
         chart(d["statuses"], "Status distribution")
-    with right.container(border=True):
+    with overview.container(border=True, width=440):
         st.subheader("Preparation")
         st.progress(d["progress"], text=f"{d['progress']}% of latest plan")
         metric({"Skills identified": len(d["skills"]), "Completed": d["completed"]})
         tags(d["skills"])
-    with left.container(border=True):
+    updates = st.container(horizontal=True)
+    with updates.container(border=True, width=520):
         st.subheader("Recent activity")
         for r in d["recent"]:
             st.write(r["objective"], " · ", r["status"], " · ", r["created_at"][:10])
         if not d["recent"]:
             st.caption("Start a workflow from Agent activity.")
-    with right.container(border=True):
+    with updates.container(border=True, width=440):
         st.subheader("Upcoming deadlines")
         for a in d["deadlines"]:
             st.text(f"{a['deadline']} · {a['company']} · {a['title']}")
@@ -111,14 +111,22 @@ def interviews():
         export("interview", session)
 
 
+def save_task(task_id):
+    done = ss[f"task{task_id}"]
+    api(f"/tasks/{task_id}?done={str(done).lower()}", "PUT")
+
+
 def plans():
     heading(
         "Learning roadmap",
         "Daily practice and a weekly milestone. Regenerate to skip completed topics.",
     )
     with st.expander("Build a plan"):
-        if api("/resumes") and api("/jobs"):
-            body = pair()
+        resumes, jobs = api("/resumes"), api("/jobs")
+        if resumes and jobs:
+            body = dict(
+                resume_id=choose("Resume", resumes), job_id=choose("Target role", jobs)
+            )
             if st.button("Generate plan", type="primary"):
                 post("/plans", body)
                 refresh("Plan created.")
@@ -128,9 +136,12 @@ def plans():
     if not plans:
         st.info("Build a plan or start Resume Intelligence.")
         return
-    plan = st.selectbox(
-        "Roadmap", plans, format_func=lambda p: f"#{p['id']} · {p['role']}"
+    # Keep only the ID in widget state so task edits always render fresh data.
+    by_id = {p["id"]: p for p in plans}
+    plan_id = st.selectbox(
+        "Roadmap", list(by_id), format_func=lambda i: f"#{i} · {by_id[i]['role']}"
     )
+    plan = by_id[plan_id]
     st.info(plan["advice"])
     tasks = plan["tasks"]
     st.progress(sum(t["done"] for t in tasks) / len(tasks))
@@ -142,14 +153,13 @@ def plans():
         ):
             st.link_button("Study resource", week[0]["resource"])
             for t in week:
-                done = st.checkbox(
+                st.checkbox(
                     f"Day {t['day']} · {t['activity']}",
                     bool(t["done"]),
                     key=f"task{t['id']}",
+                    on_change=save_task,
+                    args=(t["id"],),
                 )
-                if done != bool(t["done"]):
-                    api(f"/tasks/{t['id']}?done={str(done).lower()}", "PUT")
-                    st.rerun()
 
 
 def application_form(a):
@@ -266,7 +276,19 @@ def activity():
                 body["filters"] = {"title": st.text_input("Role filter")}
             if obj in ["Interview Preparation", "Career Improvement"]:
                 body["category"] = st.selectbox("Category", categories)
-        if st.button("Start workflow", type="primary"):
+        missing = (
+            not body["message"].strip()
+            if obj == "Career Assistant"
+            else body["resume_id"] is None
+            or ("job_id" in body and body["job_id"] is None)
+        )
+        if missing:
+            st.caption(
+                "Enter a question."
+                if obj == "Career Assistant"
+                else "Select a resume and, when shown, a target role."
+            )
+        if st.button("Start workflow", type="primary", disabled=missing):
             post("/workflows", body)
             refresh("Workflow submitted.")
     if st.button("Refresh activity", icon=":material/refresh:"):

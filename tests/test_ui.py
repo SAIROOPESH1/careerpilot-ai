@@ -17,7 +17,14 @@ def test_streamlit_against_api(user, monkeypatch):
         monkeypatch.setenv(
             "BACKEND_API_URL", f"http://127.0.0.1:{sock.getsockname()[1]}"
         )
-        server = uvicorn.Server(uvicorn.Config(app, log_level="error"))
+        writes = []
+
+        async def observed(scope, receive, send):
+            if scope.get("method") == "PUT" and scope["path"].startswith("/tasks/"):
+                writes.append(scope["query_string"])
+            await app(scope, receive, send)
+
+        server = uvicorn.Server(uvicorn.Config(observed, log_level="error"))
         worker = threading.Thread(
             target=server.run, kwargs={"sockets": [sock]}, daemon=True
         )
@@ -63,6 +70,15 @@ def test_streamlit_against_api(user, monkeypatch):
                 view.session_state["token"] = token
                 view.run()
                 assert not view.exception and not view.error, page
+                if page == "workspace.plans":
+                    view.checkbox[0].check().run()
+                    assert not view.exception and not view.error
+                    assert "1/7" in view.expander[1].label
+                    view.run()
+                    assert writes == [b"done=true"]
+                    view.checkbox[0].uncheck().run()
+                    assert "0/7" in view.expander[1].label
+                    assert writes == [b"done=true", b"done=false"]
         finally:
             server.should_exit = True
             worker.join(10)

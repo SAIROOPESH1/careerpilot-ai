@@ -22,3 +22,18 @@ def test_sections():
     assert (
         analyze("Education\nCollege\nProjects\nAPI", "Engineer", "SQL")["quality"] == 40
     )
+
+
+def test_sections_end_at_next_heading():
+    result = analyze(
+        "Education\r\nCollege\r\nTechnical Skills: Git\r\nProjects\r\n- Built a timer.\r\nCertifications\r\nWorkshop",
+        "Intern",
+        "Git",
+    )
+    assert result["sections"] == {
+        "Education": "College",
+        "Skills": "Git",
+        "Projects": "- Built a timer.",
+        "Certifications": "Workshop",
+    }
+    assert ". —" not in result["bullet"]

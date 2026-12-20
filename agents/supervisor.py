@@ -20,6 +20,7 @@ from backend.models import (
     Document,
     Event,
     Interview,
+    Job,
     Message,
     Notification,
     Profile,
@@ -102,7 +103,8 @@ def execute(stage, db, run, c):
         return owned(db, Document, uid, owned(db, Resume, uid, rid).document_id).body
 
     if stage == "Resume":
-        result = analyze(resume(), role, "")
+        job = owned(db, Job, uid, jid)
+        result = analyze(resume(), role, owned(db, Document, uid, job.document_id).body)
         add(db, Analysis, user_id=uid, resume_id=rid, report=result)
         c["resume"] = result
     elif stage == "Matching":
@@ -112,7 +114,11 @@ def execute(stage, db, run, c):
             c["match"] = match_job(db, uid, rid, jid)
         c["gaps"] = gaps(c["match"], skills(resume()) + user_skills(db, uid))
     elif stage == "Roadmap":
-        targets = c.get("gaps", gaps(c["match"], skills(resume())))
+        targets = (
+            c["gaps"]
+            if "gaps" in c
+            else gaps(c["match"], skills(resume()) + user_skills(db, uid))
+        )
         if c.get("performance", {}).get("score", 100) < 70:
             targets = [
                 {
@@ -162,7 +168,7 @@ def execute(stage, db, run, c):
         )
     elif stage == "Applications":
         c["context"] = [
-            (a.company, a.title, a.status, str(a.deadline))
+            (a.company, a.title, a.status, a.deadline.isoformat() if a.deadline else "")
             for a in rows(db, Application, uid, 10)
         ]
     elif stage == "Practice":
@@ -203,9 +209,45 @@ def execute(stage, db, run, c):
             f"Choose one {role} requirement and spend {p.minutes} minutes building a small example today.",
         )
         if context:
-            fallback += " Recent context: " + str(context)[:300]
+            if c["route"] == "Resume context":
+                report_data = context[0]
+                if report_data.get("skills"):
+                    fallback += (
+                        "\nResume skills: " + ", ".join(report_data["skills"]) + "."
+                    )
+                if report_data.get("missing"):
+                    fallback += (
+                        "\nAdd evidence if available for "
+                        + ", ".join(report_data["missing"])
+                        + "."
+                    )
+            elif c["route"] == "Applications":
+                fallback += "\n" + "\n".join(
+                    f"{title} at {company} · {status}"
+                    + (f" · due {deadline}" if deadline else "")
+                    for company, title, status, deadline in context[:5]
+                )
+            elif c["route"] == "Practice":
+                fallback += (
+                    "\nRecent rubric coverage: "
+                    + ", ".join(
+                        "pending" if score is None else f"{score}%" for score in context
+                    )
+                    + "."
+                )
+            elif c["route"] == "Openings":
+                fallback += "\n" + "\n".join(
+                    f"{job['title']} at {job['company']} ({job['source']})"
+                    for job in context[:5]
+                )
+            else:
+                fallback += "\nSkills in your profile: " + ", ".join(context[:15]) + "."
         if evidence:
-            fallback += "\nRelevant excerpt: " + evidence[0]["text"][:300]
+            source = evidence[0]
+            fallback += (
+                f"\n{source['source']} · chunk {source['chunk']}\n"
+                + source["text"][:300]
+            )
         answer = advise(
             "Answer the latest career question using evidence and history. Cite relevant chunk numbers. State uncertainty.",
             dict(
@@ -237,9 +279,12 @@ def execute(stage, db, run, c):
             else "Add jobs or broaden the filters.",
         )
         if perf:
-            summary += (
-                f" Interview coverage {perf['score']}%. Revisit {perf['review']}."
+            topics = list(
+                dict.fromkeys(term for terms in perf["review"] for term in terms)
             )
+            summary += f" Interview coverage {perf['score']}%."
+            if topics:
+                summary += " Revisit " + ", ".join(topics) + "."
         c["summary"] = advise(
             "Summarize results and propose one next step.", c, summary
         )
