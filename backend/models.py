@@ -1,13 +1,14 @@
 from datetime import datetime, timezone
+
 from sqlalchemy import (
+    JSON,
     Column,
+    Date,
+    DateTime,
+    ForeignKey,
     Integer,
     String,
     Text,
-    Date,
-    DateTime,
-    JSON,
-    ForeignKey,
     UniqueConstraint,
 )
 from sqlalchemy.orm import DeclarativeBase

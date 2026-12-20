@@ -1,5 +1,5 @@
 import streamlit as st
-from ui import api, post, heading, refresh, metric, choose, pair, chart, tags, export
+from ui import api, chart, choose, export, heading, metric, pair, post, refresh, tags
 
 
 def resume():
@@ -44,8 +44,8 @@ def manual():
         title = st.text_input("Job title")
         company = st.text_input("Company")
         description = st.text_area("Job description", height=160)
-        l, r = st.columns(2)
-        location = l.text_input("Location")
+        left, r = st.columns(2)
+        location = left.text_input("Location")
         experience = r.text_input("Experience")
         link = st.text_input("Original posting URL (optional)")
         if st.form_submit_button("Save description", type="primary"):
@@ -101,9 +101,9 @@ def discovery():
             if "score" in j:
                 b.metric("Fit estimate", str(j["score"]) + "%")
             st.text(j["description"][:700])
-            l, m, r = st.columns(3)
+            left, m, r = st.columns(3)
             key = str(j["id"])
-            if l.button(
+            if left.button(
                 "Saved" if j["saved"] else "Save", key="s" + key, disabled=j["saved"]
             ):
                 post("/jobs/" + key + "/save")

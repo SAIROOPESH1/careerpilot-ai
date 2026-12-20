@@ -1,8 +1,9 @@
 import streamlit as st
 
 st.set_page_config(page_title="CareerPilot AI", page_icon="🧭", layout="wide")
-from ui import post, ss, heading
-import workspace, studio
+import studio
+import workspace
+from ui import api, heading, post, ss
 
 st.html("""<style>
 h1,h2,h3{letter-spacing:-.035em}
@@ -79,6 +80,10 @@ def page(fn, title, icon):
 
 st.sidebar.markdown("### :material/explore: CareerPilot AI")
 if ss.get("token"):
+    health = api("/health")
+    st.sidebar.caption(
+        f"{health['environment'].upper()}  /  {health['database']}  /  {health['generation']}"
+    )
     nav = {
         "Workspace": [
             page(workspace.dashboard, "Career dashboard", "space_dashboard"),

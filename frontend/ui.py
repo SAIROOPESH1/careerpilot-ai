@@ -1,7 +1,11 @@
-import os, time, json
-import streamlit as st
-import plotly.express as px
+import json
+import os
+import time
+
 import httpx
+import pandas as pd
+import plotly.express as px
+import streamlit as st
 from dotenv import dotenv_values
 
 local_url = dotenv_values(".env").get("BACKEND_API_URL")
@@ -72,11 +76,13 @@ def chart(counts, title):
     if not counts:
         st.info("Your chart will appear as you add records.")
         return
+    frame = pd.DataFrame(counts.items(), columns=["Group", "Count"])
     fig = px.bar(
-        x=list(counts),
-        y=list(counts.values()),
+        frame,
+        x="Group",
+        y="Count",
         text_auto=True,
-        color=list(counts),
+        color="Group",
         color_discrete_sequence=["#5558D9", "#2887C8", "#7C58CB", "#139F93", "#6E85EA"],
     )
     fig.update_layout(
@@ -92,7 +98,7 @@ def chart(counts, title):
 
 def tags(items):
     if items:
-        st.write("  ·  ".join(items))
+        st.text("  ·  ".join(items))
     else:
         st.caption("None identified")
 

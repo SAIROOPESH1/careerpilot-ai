@@ -4,7 +4,9 @@ os.environ.setdefault("HF_HUB_OFFLINE", "1")
 import logging
 from functools import lru_cache
 from threading import RLock
+
 import numpy as np
+
 from backend.config import cfg
 
 lock = RLock()

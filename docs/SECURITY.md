@@ -1,0 +1,13 @@
+# Security model
+
+CareerPilot is a single-role self-service app. Each authenticated user owns their data. There is no administrator endpoint. An Argon2id verifier checks credentials. Short-lived signed JWTs carry the account id, a version and a binding to the account password hash to prevent reuse after deletion and numeric id recycling. Logout revokes all sessions for that account. Demo signing keys rotate at restart. Keep API and UI behind HTTPS in production.
+
+SQLAlchemy binds values. Queries scope records to the authenticated account, including interview questions and roadmap tasks via joins. Retrieval requires matching Chroma owner metadata plus a second SQL lookup. Chroma stores vectors and opaque references. SQL stores extracted text, messages, interview answers and checkpoints. Protect both stores and backups with volume encryption and restricted permissions. SQL text is not application-encrypted.
+
+Uploads require matching PDF or DOCX extension and header. Limits include 5 MB file size, 30 PDF pages, DOCX expansion and entry limits, 60 KB of extracted text and no encrypted PDFs. No OCR or macros are executed. File parsing still occurs in-process. Production should add malware scanning, an isolated parser with CPU and memory quotas, and strict reverse proxy upload limits.
+
+The provider sees selected context when enabled, which may include personal information even after email and phone redaction. Obtain consent before enabling external generation. Use offline mode for private demos. Documents are untrusted user-message evidence. Instruction filtering is best effort. The model has no database credentials, dynamic tools, network actions or execution privileges. Generated text requires review. The API limits generation size, validates JSON, rejects generated links and records error types without logging raw requests. Keep access logging off for sensitive query strings.
+
+An in-memory per-IP limiter allows 20 login or registration calls and 300 other calls per minute. Streamlit users can share an IP. For public deployment add centralized per-user and per-IP quotas, a trusted proxy policy, email verification, recovery, secret rotation, monitoring and incident response. No penetration test or regulatory compliance is claimed.
+
+Document deletion also removes linked records, chats and workflow history to clear copied excerpts. Independently saved plans, applications and responses can remain. Account deletion requires a password and removes owned records by cascade and indexed vectors. Backup retention and provider-side retention require separate handling. SQL and Chroma deletes are not atomic. Stop active runs and verify both stores when responding to a deletion request.

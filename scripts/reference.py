@@ -1,10 +1,12 @@
 """Regenerate database and endpoint references from application definitions."""
 
 from pathlib import Path
-from backend.main import app
-from backend.models import Base
+
 from sqlalchemy.dialects.mysql import dialect
 from sqlalchemy.schema import CreateTable
+
+from backend.main import app
+from backend.models import Base
 
 lines = [
     "# Database",

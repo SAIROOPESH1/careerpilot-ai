@@ -1,9 +1,13 @@
+import hashlib
+import logging
 from functools import lru_cache
-import logging, hashlib
+
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from sqlalchemy import select
+
 from backend.config import cfg
 from backend.models import Document
+
 from .embeddings import encode, lock
 
 

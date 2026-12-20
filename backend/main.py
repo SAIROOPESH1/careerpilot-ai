@@ -1,15 +1,19 @@
-import time, json, logging
-from threading import Lock
+import json
+import logging
+import time
 from collections import defaultdict, deque
+from threading import Lock
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+
+from . import activity, career
 from .auth import router
-from . import career, activity
-from .db import engine
 from .config import cfg
+from .db import engine
 
 app = FastAPI(title="CareerPilot AI", version="1.0")
 app.include_router(router)
@@ -82,6 +86,11 @@ def health():
     return {
         "status": "ready",
         "environment": cfg.app_env,
+        "generation": cfg.llm_provider
+        if cfg.llm_provider != "offline"
+        and getattr(cfg, cfg.llm_provider + "_api_key").get_secret_value()
+        and getattr(cfg, cfg.llm_provider + "_model")
+        else "local",
         "database": engine.dialect.name,
     }
 

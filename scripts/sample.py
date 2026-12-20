@@ -1,7 +1,8 @@
 """Generate a fictional input for the offline demo."""
 
-from docx import Document
 from pathlib import Path
+
+from docx import Document
 
 doc = Document()
 doc.add_heading("Example student | Fictional practice resume", 0)

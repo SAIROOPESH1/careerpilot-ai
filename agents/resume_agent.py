@@ -1,5 +1,6 @@
 import re
-from ml.matching import skills, requirements
+
+from ml.matching import requirements, skills
 
 
 def analyze(text, role, target):
@@ -27,9 +28,9 @@ def analyze(text, role, target):
     ]
     bullet = next(
         (
-            l.strip(" •-*")
-            for l in text.splitlines()
-            if l.strip().startswith(("•", "-", "*"))
+            line.strip(" •-*")
+            for line in text.splitlines()
+            if line.strip().startswith(("•", "-", "*"))
         ),
         None,
     )

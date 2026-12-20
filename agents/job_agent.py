@@ -1,9 +1,12 @@
 import hashlib
-from sqlalchemy import select
+
+from sqlalchemy import and_, select
+
 from backend.db import add, owned, public
-from backend.models import Job, Document, Resume, Saved, Match, Application
-from ml.matching import compare, normalize
 from backend.llm import advise
+from backend.models import Application, Change, Document, Job, Match, Resume, Saved
+from ml.matching import compare, normalize
+from rag.embeddings import encode
 
 DEMO = [
     (
@@ -54,29 +57,34 @@ def create_job(db, uid, body, source="Manual"):
 
 
 def discover(db, uid, filters):
-    result = []
-    for j in db.scalars(
-        select(Job).where(Job.user_id == uid).order_by(Job.id.desc()).limit(250)
-    ):
-        desc = owned(db, Document, uid, j.document_id).body
+    stmt = (
+        select(Job, Document.body, Saved.id)
+        .join(Document, Job.document_id == Document.id)
+        .outerjoin(Saved, and_(Saved.job_id == Job.id, Saved.user_id == uid))
+        .where(Job.user_id == uid, Document.user_id == uid)
+        .order_by(Job.id.desc())
+        .limit(250)
+    )
+    return [
+        {**public(j), "description": desc, "saved": saved is not None}
+        for j, desc, saved in db.execute(stmt)
         if all(
             normalize(v) in normalize(desc if k == "skill" else getattr(j, k))
             for k, v in filters.items()
-        ):
-            result.append(
-                {
-                    **public(j),
-                    "description": desc,
-                    "saved": bool(
-                        db.scalar(
-                            select(Saved.id).where(
-                                Saved.user_id == uid, Saved.job_id == j.id
-                            )
-                        )
-                    ),
-                }
-            )
-    return result
+        )
+    ]
+
+
+def rank(db, uid, rid, items):
+    """Encode the resume once per search. Ranking never creates match history."""
+    r = owned(db, Resume, uid, rid)
+    text = owned(db, Document, uid, r.document_id).body
+    docs = [text] + [item["description"] for item in items]
+    vectors = encode([normalize(doc) for doc in docs])
+    for i, j in enumerate(items, 1):
+        pair = None if vectors is None else (vectors[0], vectors[i])
+        j["score"] = compare(text, j["description"], vectors=pair)["score"]
+    return sorted(items, key=lambda j: -j["score"])
 
 
 def match_job(db, uid, rid, jid):
@@ -92,14 +100,16 @@ def match_job(db, uid, rid, jid):
 
 def track(db, uid, jid):
     job = owned(db, Job, uid, jid)
-    return add(
+    record = add(
         db,
         Application,
         user_id=uid,
         company=job.company,
         title=job.title,
         status="Saved",
-    ).id
+    )
+    add(db, Change, application_id=record.id, status="Saved")
+    return record.id
 
 
 def draft(app):

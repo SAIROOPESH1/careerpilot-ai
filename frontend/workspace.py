@@ -1,22 +1,23 @@
 import datetime as dt
 from collections import Counter
+
 import streamlit as st
 from ui import (
     api,
-    post,
-    heading,
-    ss,
-    refresh,
-    metric,
-    choose,
-    pair,
-    chart,
-    tags,
-    export,
-    run,
-    levels,
     categories,
+    chart,
+    choose,
+    export,
+    heading,
+    levels,
+    metric,
+    pair,
+    post,
+    refresh,
+    run,
+    ss,
     statuses,
+    tags,
 )
 
 
@@ -154,10 +155,10 @@ def plans():
 def application_form(a):
     key = a.get("id", "new")
     with st.form("app" + str(key)):
-        l, r = st.columns(2)
-        company = l.text_input("Company", a.get("company", ""))
+        left, r = st.columns(2)
+        company = left.text_input("Company", a.get("company", ""))
         title = r.text_input("Role", a.get("title", ""))
-        status = l.selectbox(
+        status = left.selectbox(
             "Status", statuses, index=statuses.index(a.get("status", "Interested"))
         )
         rounds = r.text_input("Rounds / notes", a.get("rounds", ""))

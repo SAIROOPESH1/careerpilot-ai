@@ -1,9 +1,10 @@
-from typing import Literal
-from pathlib import Path
 import secrets
-from sqlalchemy import URL
+from pathlib import Path
+from typing import Literal
+
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import URL
 
 
 class Settings(BaseSettings):
@@ -43,6 +44,8 @@ class Settings(BaseSettings):
                     raise ValueError("Production requires mysql+pymysql")
             elif not self.mysql_password.get_secret_value():
                 raise ValueError("Configure MySQL credentials")
+        if self.app_env != "production":
+            Path(".storage").mkdir(exist_ok=True)
         Path(self.chroma_persist_directory).parent.mkdir(parents=True, exist_ok=True)
         return self
 

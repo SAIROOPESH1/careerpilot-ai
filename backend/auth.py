@@ -1,17 +1,19 @@
+import hashlib
 from datetime import timedelta, timezone
 from typing import Annotated
+
 import jwt
-import hashlib
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, EmailStr, Field, SecretStr
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
-from pydantic import BaseModel, EmailStr, Field, SecretStr
+
 from .config import cfg
-from .models import Profile, User, now
 from .db import add, session
+from .models import Profile, User, now
 
 router = APIRouter(prefix="/auth", tags=["Account"])
 DB = Annotated[Session, Depends(session)]

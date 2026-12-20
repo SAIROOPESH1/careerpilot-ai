@@ -1,7 +1,8 @@
-from backend.models import Document
-from rag.retrieval import index, remove, collection, retrieve
-from backend.config import cfg
 from tempfile import TemporaryDirectory
+
+from backend.config import cfg
+from backend.models import Document
+from rag.retrieval import collection, index, remove, retrieve
 
 
 class Docs:

@@ -1,12 +1,14 @@
 from io import BytesIO
+
 import pytest
+from conftest import good
 from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
-from rag.document_loader import extract
-from test_flows import pair as paired, workflow  # noqa: F401,good
-from agents.supervisor import route
+from test_flows import workflow
 
 from agents import supervisor
+from agents.supervisor import route
+from rag.document_loader import extract
 
 
 def test_pdf():
@@ -43,7 +45,7 @@ def test_routes(message, expected):
     assert route("Career Assistant", message) == [expected, "Retrieval", "Assistant"]
 
 
-def test_failure_recovery(user, paired, monkeypatch):
+def test_failure_recovery(user, pair, monkeypatch):
     original = supervisor.execute
 
     def fail(stage, *args):
@@ -52,7 +54,7 @@ def test_failure_recovery(user, paired, monkeypatch):
         return original(stage, *args)
 
     monkeypatch.setattr(supervisor, "execute", fail)
-    r = workflow(user, "Resume Intelligence", **paired)
+    r = workflow(user, "Resume Intelligence", **pair)
     assert r["status"] == "failed"
     monkeypatch.setattr(supervisor, "execute", original)
     good(user.post("/workflows/1/resume"))
@@ -63,8 +65,8 @@ def test_failure_recovery(user, paired, monkeypatch):
     )
 
 
-def test_decline(user, paired):
-    r = workflow(user, "Internship Discovery", **paired)
+def test_decline(user, pair):
+    r = workflow(user, "Internship Discovery", **pair)
     good(user.post("/approvals/" + str(r["results"]["approval_id"]), json={}))
     assert not good(user.get("/applications"))
     assert good(user.get("/workflows/1"))["status"] == "declined"

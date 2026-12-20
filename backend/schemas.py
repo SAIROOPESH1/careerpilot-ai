@@ -1,5 +1,6 @@
-from typing import Literal, Annotated
 from datetime import date
+from typing import Annotated, Literal
+
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, TypeAdapter, field_validator
 
 Name = Annotated[str, Field(min_length=1, max_length=150)]

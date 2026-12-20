@@ -1,9 +1,13 @@
-import socket, threading, time
+import socket
+import threading
+import time
 from pathlib import Path
+
 import uvicorn
+from conftest import good, upload
 from streamlit.testing.v1 import AppTest
+
 from backend.main import app
-from test_flows import upload, good
 
 
 def test_streamlit_against_api(user, monkeypatch):
@@ -30,6 +34,10 @@ def test_streamlit_against_api(user, monkeypatch):
             assert not ui.exception
             ui.button[0].click().run()
             assert not ui.exception
+            ui.text_input[0].set_value("demo-ui@example.com")
+            ui.text_input[1].set_value("demo-password42")
+            ui.button[0].click().run()
+            assert not ui.error and ui.title[0].value == "Career dashboard"
             token = user.headers["Authorization"].split()[1]
             ui.session_state["token"] = token
             ui.run()

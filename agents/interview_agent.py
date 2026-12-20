@@ -1,7 +1,8 @@
-from backend.models import Interview, Question, Answer
+from sqlalchemy import select
+
 from backend.db import add
 from backend.llm import advise
-from sqlalchemy import select
+from backend.models import Answer, Interview, Question
 
 BANK = {
     "Technical": [

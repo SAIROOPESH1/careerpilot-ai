@@ -1,13 +1,15 @@
 import json
+
+import httpx
 import jwt
 import pytest
-import httpx
-from pydantic import SecretStr, ValidationError
-from backend import llm
-from backend.config import cfg, Settings
-from rag.document_loader import extract
-from fastapi import HTTPException
 from conftest import signin
+from fastapi import HTTPException
+from pydantic import SecretStr, ValidationError
+
+from backend import llm
+from backend.config import Settings, cfg
+from rag.document_loader import extract
 
 
 def test_expiry(user):

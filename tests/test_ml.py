@@ -1,5 +1,5 @@
-from ml.matching import compare, skills
 from agents.resume_agent import analyze
+from ml.matching import compare, skills
 
 
 def test_skills():

@@ -1,33 +1,7 @@
-from io import BytesIO
 import pytest
-from docx import Document
-from conftest import signin
+from conftest import good, signin, upload
+
 from backend.config import cfg
-
-
-def good(r):
-    assert r.is_success, r.text
-    return r.json()
-
-
-def upload(c, text="Education\nBTech\nProjects\nPython and Git"):
-    stream = BytesIO()
-    Document().save(stream)
-    doc = Document(stream)
-    doc.add_paragraph(text)
-    stream = BytesIO()
-    doc.save(stream)
-    return good(c.post("/documents", files={"file": ("cv.docx", stream.getvalue())}))
-
-
-@pytest.fixture
-def pair(user):
-    rid = upload(user)["resume_id"]
-    good(user.post("/jobs/demo"))
-    good(user.post("/jobs/demo"))
-    jobs = good(user.get("/jobs?title=Backend"))
-    assert len(jobs) == 1
-    return dict(resume_id=rid, job_id=jobs[0]["id"])
 
 
 def workflow(c, name, **params):

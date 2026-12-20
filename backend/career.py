@@ -1,38 +1,38 @@
-from fastapi import APIRouter, UploadFile, HTTPException, Query
-from sqlalchemy import select, delete
-from .auth import DB, UID, Confirm, verify
-from .models import (
-    User,
-    Profile,
-    UserSkill,
-    Skill,
-    Resume,
-    Analysis,
-    Document,
-    Job,
-    Saved,
-    Interview,
-    Question,
-    Task,
-    Plan,
-    Application,
-    Change,
-    Run,
-    Chat,
-)
-from .db import add, rows, owned, public
-from . import schemas as s
-from .llm import advise
-from agents import (
-    job_agent as jobs,
-    roadmap_agent as roadmap,
-    interview_agent as interviews,
-)
-from agents.supervisor import user_skills
+from fastapi import APIRouter, HTTPException, Query, UploadFile
+from sqlalchemy import delete, select
+
+from agents import interview_agent as interviews
+from agents import job_agent as jobs
+from agents import roadmap_agent as roadmap
 from agents.resume_agent import analyze
+from agents.supervisor import user_skills
+from ml.matching import skills
 from rag.document_loader import extract
 from rag.retrieval import remove
-from ml.matching import skills
+
+from . import schemas as s
+from .auth import DB, UID, Confirm, verify
+from .db import add, owned, public, rows
+from .llm import advise
+from .models import (
+    Analysis,
+    Application,
+    Change,
+    Chat,
+    Document,
+    Interview,
+    Job,
+    Plan,
+    Profile,
+    Question,
+    Resume,
+    Run,
+    Saved,
+    Skill,
+    Task,
+    User,
+    UserSkill,
+)
 
 router = APIRouter(tags=["Career"])
 
@@ -178,10 +178,7 @@ def listings(
         dict(title=title, location=location, experience=experience, skill=skill),
     )
     if resume_id:
-        for j in found[:20]:
-            j["score"] = jobs.match_job(db, uid, resume_id, j["id"])["score"]
-        db.rollback()
-        found = sorted(found[:20], key=lambda j: -j["score"])
+        return jobs.rank(db, uid, resume_id, found[:20])
     return found
 
 

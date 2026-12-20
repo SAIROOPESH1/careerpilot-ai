@@ -1,8 +1,9 @@
 from io import BytesIO
 from zipfile import ZipFile
+
 from docx import Document
-from pypdf import PdfReader
 from fastapi import HTTPException
+from pypdf import PdfReader
 
 
 def extract(name, raw):
@@ -29,7 +30,7 @@ def extract(name, raw):
             )
         else:
             raise ValueError
-        text = text.strip().replace("\0", "")
+        text = text.replace("\0", "").strip()
         if not text or len(text.encode()) > 60000:
             raise ValueError
         return text

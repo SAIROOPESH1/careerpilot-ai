@@ -1,7 +1,8 @@
-from backend.models import Plan, Task
+from sqlalchemy import func, select
+
 from backend.db import add
 from backend.llm import advise
-from sqlalchemy import select, func
+from backend.models import Plan, Task
 
 RESOURCES = {
     "Python": "https://docs.python.org/3/tutorial/",

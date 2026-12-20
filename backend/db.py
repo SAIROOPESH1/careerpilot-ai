@@ -1,6 +1,7 @@
+from fastapi import HTTPException
 from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import sessionmaker
-from fastapi import HTTPException
+
 from .config import cfg
 
 engine = create_engine(

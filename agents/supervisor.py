@@ -1,36 +1,40 @@
 """Bounded LangGraph with SQL checkpoints committed atomically with each tool result."""
 
-import logging, time
+import logging
+import time
 from typing import TypedDict
+
+from langchain_core.tools import tool
+from langgraph.graph import END, START, StateGraph
 from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
-from langgraph.graph import StateGraph, START, END
-from langchain_core.tools import tool
+
+from backend.config import cfg
 from backend.db import Session, add, owned, rows
+from backend.llm import advise
 from backend.models import (
-    Profile,
-    Skill,
-    UserSkill,
-    Document,
-    Resume,
     Analysis,
     Application,
-    Interview,
-    Chat,
-    Message,
-    Run,
-    Event,
     Approval,
+    Chat,
+    Document,
+    Event,
+    Interview,
+    Message,
     Notification,
+    Profile,
+    Resume,
+    Run,
+    Skill,
+    UserSkill,
 )
-from backend.config import cfg
-from backend.llm import advise
-from rag.retrieval import retrieve
 from ml.matching import skills
+from rag.retrieval import retrieve
+
+from .interview_agent import report, start
+from .job_agent import discover, match_job, rank, track
 from .resume_agent import analyze
-from .job_agent import discover, match_job, track
-from .roadmap_agent import gaps, build
-from .interview_agent import start, report
+from .roadmap_agent import build, gaps
 
 ROUTES = {
     "Resume Intelligence": ["Resume", "Matching", "Skill gap", "Roadmap", "Summary"],
@@ -123,9 +127,13 @@ def execute(stage, db, run, c):
             for j in discover(db, uid, c.get("filters", {}))[:12]
         ]
     elif stage == "Ranking":
-        for j in c["jobs"]:
-            j["score"] = match_job(db, uid, rid, j["id"])["score"]
-        c["jobs"].sort(key=lambda j: -j["score"])
+        candidates = discover(db, uid, c.get("filters", {}))
+        chosen = {j["id"] for j in c["jobs"]}
+        ranked = rank(db, uid, rid, [j for j in candidates if j["id"] in chosen])
+        c["jobs"] = [
+            {k: j[k] for k in ("id", "company", "title", "source", "score")}
+            for j in ranked
+        ]
     elif stage == "Review":
         if not c["jobs"]:
             c["remaining"] = ["Summary"]

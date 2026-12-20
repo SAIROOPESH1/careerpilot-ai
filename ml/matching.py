@@ -1,7 +1,10 @@
-import re, unicodedata
+import re
+import unicodedata
+
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+
 from rag.embeddings import encode
 
 ALIASES = {
@@ -62,7 +65,7 @@ def requirements(job):
     return required, preferred - required
 
 
-def compare(resume, job, extra=()):
+def compare(resume, job, extra=(), *, vectors=None):
     have = set(skills(resume)) | set(extra)
     req, opt = requirements(job)
     targets = req | opt
@@ -85,7 +88,7 @@ def compare(resume, job, extra=()):
         ]
     except ValueError:
         pass
-    emb = encode(docs)
+    emb = encode(docs) if vectors is None else vectors
     semantic = None if emb is None else float(np.clip(np.dot(emb[0], emb[1]), 0, 1))
     components = [("TF-IDF", 0.25, lexical)]
     if targets:

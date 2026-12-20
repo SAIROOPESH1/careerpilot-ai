@@ -1,29 +1,32 @@
 from collections import Counter
 from datetime import date, timedelta
+
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from sqlalchemy import select, update
-from agents.supervisor import route, launch
+
 from agents.interview_agent import report
-from .auth import UID, DB
-from .db import public, owned, add, rows
+from agents.supervisor import launch, route
+
+from .auth import DB, UID
+from .db import add, owned, public, rows
 from .models import (
-    Run,
-    Event,
-    Approval,
-    Resume,
-    Job,
-    Interview,
-    Chat,
-    Message,
-    Application,
-    Notification,
     Analysis,
+    Application,
+    Approval,
+    Chat,
+    Event,
+    Interview,
+    Job,
     Match,
-    Task,
+    Message,
+    Notification,
     Plan,
+    Resume,
+    Run,
+    Task,
     now,
 )
-from .schemas import Workflow, Decision
+from .schemas import Decision, Workflow
 
 router = APIRouter(tags=["Intelligence"])
 

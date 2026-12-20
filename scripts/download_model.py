@@ -1,6 +1,7 @@
-from huggingface_hub import snapshot_download
-from dotenv import load_dotenv
 import os
+
+from dotenv import load_dotenv
+from huggingface_hub import snapshot_download
 
 load_dotenv()
 snapshot_download(
