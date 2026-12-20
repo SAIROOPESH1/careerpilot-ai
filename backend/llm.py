@@ -50,14 +50,27 @@ class Gemini:
                 "maxOutputTokens": 1200,
             },
         }
-        data = (
-            client.post(self.base + name + ":generateContent", json=body)
-            .raise_for_status()
-            .json()
-        )
-        return data["candidates"][0]["content"]["parts"][-1]["text"], data.get(
-            "usageMetadata", {}
-        ).get("totalTokenCount")
+        pieces = []
+        tokens = None
+        with client.stream(
+            "POST",
+            self.base + name + ":streamGenerateContent",
+            params={"alt": "sse"},
+            json=body,
+        ) as response:
+            response.raise_for_status()
+            for line in response.iter_lines():
+                if not line.startswith("data:"):
+                    continue
+                item = json.loads(line[5:])
+                tokens = item.get("usageMetadata", {}).get("totalTokenCount", tokens)
+                for candidate in item.get("candidates", []):
+                    pieces.extend(
+                        part.get("text", "")
+                        for part in candidate.get("content", {}).get("parts", [])
+                        if not part.get("thought")
+                    )
+        return "".join(pieces), tokens
 
 
 class OpenAI:

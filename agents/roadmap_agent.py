@@ -1,7 +1,7 @@
 from backend.models import Plan, Task
 from backend.db import add
 from backend.llm import advise
-from sqlalchemy import select
+from sqlalchemy import select, func
 
 RESOURCES = {
     "Python": "https://docs.python.org/3/tutorial/",
@@ -15,7 +15,8 @@ RESOURCES = {
 
 
 def gaps(match, current):
-    missing = match["missing"]
+    known = {s.casefold() for s in current}
+    missing = [k for k in match["missing"] if k.casefold() not in known]
     foundations = {
         "FastAPI": "Python",
         "Django": "Python",
@@ -26,7 +27,14 @@ def gaps(match, current):
         "PostgreSQL": "SQL",
         "Kubernetes": "Docker",
     }
-    base = sorted({foundations[k] for k in missing if k in foundations} - set(current))
+    base = sorted(
+        {
+            foundations[k]
+            for k in missing
+            if k in foundations and foundations[k].casefold() not in known
+        }
+        - set(current)
+    )
     ordered = list(dict.fromkeys(base + missing))
     return [
         dict(
@@ -49,7 +57,7 @@ def build(db, uid, p, role, targets, performance):
             .join(Plan)
             .where(Plan.user_id == uid, Plan.role == role)
             .group_by(Task.skill)
-            .having(__import__("sqlalchemy").func.min(Task.done) == 1)
+            .having(func.min(Task.done) == 1)
         )
     )
     targets = [t for t in targets if t["skill"] not in finished] or [

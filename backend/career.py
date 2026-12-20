@@ -52,8 +52,7 @@ def edit(db: DB, uid: UID, body: s.ProfileIn):
     for k, v in body.model_dump(exclude={"skills"}).items():
         setattr(p, k, v)
     db.execute(delete(UserSkill).where(UserSkill.user_id == uid))
-    for name in set(body.skills):
-        name = name.casefold()
+    for name in {value.lower() for value in body.skills}:
         skill = db.scalar(select(Skill).where(Skill.name == name)) or add(
             db, Skill, name=name
         )
@@ -67,9 +66,13 @@ def account(db: DB, uid: UID, body: Confirm):
     u = db.get(User, uid)
     if not verify(u, body.password):
         raise HTTPException(403, "Password required")
+    if db.scalar(select(Run.id).where(Run.user_id == uid, Run.status == "running")):
+        raise HTTPException(409, "Finish active workflows before deletion")
     for d in db.scalars(select(Document).where(Document.user_id == uid)):
         remove(d)
     db.delete(u)
+    db.flush()
+    db.execute(delete(Skill).where(~Skill.id.in_(select(UserSkill.skill_id))))
     db.commit()
     return {"deleted": True}
 

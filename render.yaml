@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: careerpilot-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile.backend
+    healthCheckPath: /health
+    autoDeploy: false
+    disk:
+      name: careerpilot-vectors
+      mountPath: /app/.storage
+      sizeGB: 1
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CHROMA_PERSIST_DIRECTORY
+        value: /app/.storage/chroma

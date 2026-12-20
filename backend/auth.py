@@ -1,6 +1,7 @@
 from datetime import timedelta, timezone
 from typing import Annotated
 import jwt
+import hashlib
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
 from fastapi import APIRouter, Depends, HTTPException
@@ -27,6 +28,10 @@ class Confirm(BaseModel):
     password: SecretStr = Field(max_length=128)
 
 
+def binding(user):
+    return hashlib.sha256(user.password_hash.encode()).hexdigest()
+
+
 def verify(user, password):
     try:
         return (
@@ -42,7 +47,9 @@ def verify(user, password):
 @router.post("/register", status_code=201)
 def register(body: Credentials, db: DB):
     pw = body.password.get_secret_value()
-    if not pw.strip() or pw.isalpha() or pw.isdigit():
+    if not any(c.isalpha() for c in pw) or not any(
+        not c.isspace() and not c.isalpha() for c in pw
+    ):
         raise HTTPException(422, "Combine letters and numbers or symbols")
     user = add(db, User, email=body.email.lower(), password_hash=hasher.hash(pw))
     add(db, Profile, user_id=user.id)
@@ -59,7 +66,7 @@ def login(body: Credentials, db: DB):
         minutes=cfg.access_token_expire_minutes
     )
     token = jwt.encode(
-        dict(sub=str(user.id), ver=user.version, exp=exp),
+        dict(sub=str(user.id), ver=user.version, exp=exp, account=binding(user)),
         cfg.jwt_secret_key.get_secret_value(),
         algorithm=cfg.jwt_algorithm,
     )
@@ -77,7 +84,11 @@ def current(
             options={"require": ["sub", "exp", "ver"]},
         )
         user = db.get(User, int(claims["sub"]))
-        if user and claims["ver"] == user.version:
+        if (
+            user
+            and claims["ver"] == user.version
+            and claims.get("account") == binding(user)
+        ):
             return user.id
     except (jwt.InvalidTokenError, ValueError):
         pass

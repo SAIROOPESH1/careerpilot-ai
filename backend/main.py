@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy import text
 from .auth import router
+from . import career, activity
 from .db import engine
 from .config import cfg
 
@@ -19,8 +20,14 @@ lock = Lock()
 @app.middleware("http")
 async def guard(request: Request, call_next):
     path = request.url.path
-    if int(request.headers.get("content-length", "0")) > 5500000:
+    length = request.headers.get("content-length", "0")
+    if not length.isdigit() or len(length) > 10 or int(length) > 5500000:
         return JSONResponse({"detail": "Request too large"}, 413)
+    if (
+        request.method in ("POST", "PUT", "DELETE")
+        and "transfer-encoding" in request.headers
+    ):
+        return JSONResponse({"detail": "Content-Length required"}, 411)
     if cfg.app_env != "test" and path != "/health":
         auth = path in ("/auth/login", "/auth/register")
         with lock:
@@ -78,8 +85,6 @@ def health():
         "database": engine.dialect.name,
     }
 
-
-from . import career, activity
 
 app.include_router(career.router)
 app.include_router(activity.router)

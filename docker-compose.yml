@@ -1,0 +1,42 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-careerpilot}
+      MYSQL_USER: ${MYSQL_USER:-careerpilot}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set database password}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes: [database:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      retries: 20
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    env_file: .env
+    environment:
+      APP_ENV: production
+      DATABASE_URL: ""
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      CHROMA_PERSIST_DIRECTORY: /app/.storage/chroma
+    volumes: [vectors:/app/.storage]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports: ["127.0.0.1:8000:8000"]
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    environment:
+      BACKEND_API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports: ["127.0.0.1:8501:8501"]
+volumes:
+  database:
+  vectors:

@@ -1,0 +1,10 @@
+.git
+.venv
+.env*
+.storage
+**/__pycache__
+*.log
+*.db*
+**/secrets.toml
+tests/
+docs/
