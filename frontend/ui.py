@@ -1,4 +1,3 @@
-import json
 import os
 import time
 
@@ -7,6 +6,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 from dotenv import dotenv_values
+from reports import build_pdf
 
 local_url = dotenv_values(".env").get("BACKEND_API_URL")
 BASE = os.getenv("BACKEND_API_URL", local_url or "http://127.0.0.1:8000").rstrip("/")
@@ -132,10 +132,10 @@ def pair():
 
 def export(label, result):
     st.download_button(
-        "Download " + label,
-        json.dumps(result, indent=2, ensure_ascii=False),
-        label + ".json",
-        "application/json",
+        f"Download {label} PDF",
+        data=build_pdf(label, result),
+        file_name=f"careerpilot-{label}.pdf",
+        mime="application/pdf",
         on_click="ignore",
     )
 

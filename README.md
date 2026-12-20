@@ -31,7 +31,7 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 1. Run `.venv\Scripts\python -m scripts.sample`. Upload [.storage/sample.docx](.storage/sample.docx) under Resume analyzer. The generated file is fictional and ignored by Git.
 2. In Job discovery load demo listings or paste a job with a source URL. Select a resume to rank opportunities. Save one and inspect the original requirements in Job matching.
 3. In Agent activity start Resume Intelligence with the backend internship. Refresh to inspect tool durations and recommendations. Mark a task in Learning roadmap. In Internship Discovery approve a ranked job to create a local tracking record.
-4. Start Interview Preparation. Open the named session in Mock interview, answer all three questions and resume the workflow in Agent activity. Download an analysis, comparison or interview JSON report.
+4. Start Interview Preparation. Open the named session in Mock interview, answer all three questions and resume the workflow in Agent activity. Use the PDF download buttons in Resume analyzer, Job matching and Mock interview to save your reports.
 5. Ask Career assistant about your Python projects and inspect the cited chunks. Add study guides under Profile & settings. Review application deadlines and progress on the dashboard.
 
 ## System architecture

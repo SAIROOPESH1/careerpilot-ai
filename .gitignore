@@ -4,6 +4,8 @@
 *.db*
 *.sqlite*
 .storage/
+output/pdf/
+tmp/pdfs/
 __pycache__/
 *.py[cod]
 .coverage*
