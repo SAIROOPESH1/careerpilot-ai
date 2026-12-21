@@ -29,6 +29,6 @@ Any Docker host can run it. Render reads render.yaml and Railway reads railway.j
 
 Free plans sleep after idle traffic and cap memory. Measured resident memory on Windows was about 210 MB for Uvicorn and 80 MB for Streamlit before the first embedding request; the MiniLM weights add roughly 90 MB, so a 512 MB plan is tight and 1 GB or more is safer. Allow a cold start of up to a minute. Hugging Face Spaces offers the largest free memory: choose the Docker SDK, set app_port 7860 and push this repository.
 
-For a temporary public link from a local run, `cloudflared tunnel --url http://localhost:7860` prints a trycloudflare.com address that forwards to the Streamlit port. It stops when the process or machine stops, so treat it as a demo, not hosting.
+For a temporary public link from Windows, run `powershell -ExecutionPolicy Bypass -File scripts/serve_public.ps1`. It migrates a separate SQLite file under .storage, starts the API on loopback and Streamlit on port 7860, downloads cloudflared into .storage/tools when absent, prints the trycloudflare.com address and stops every process on Ctrl+C. Pass -ApiPort, -UiPort or -NoTunnel to change ports or skip the tunnel. It stops when the window, process or machine stops, so treat it as a demo, not hosting.
 
 Hosting, persistent disks, managed MySQL, traffic and generation may incur charges. Check the selected plan before enabling resources. No paid resource has been provisioned.
