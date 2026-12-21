@@ -32,7 +32,7 @@ for table in Base.metadata.sorted_tables:
             + (" PK" if col.primary_key else " FK" if col.foreign_keys else "")
         )
     lines.append("    }")
-    for key in table.foreign_keys:
+    for key in sorted(table.foreign_keys, key=lambda fk: fk.parent.name):
         lines.append(
             "    "
             + key.column.table.name

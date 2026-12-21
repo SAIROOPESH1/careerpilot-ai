@@ -177,8 +177,8 @@ erDiagram
         DateTime created_at
         DateTime updated_at
     }
-    users ||--o{ jobs : user_id
     documents ||--o{ jobs : document_id
+    users ||--o{ jobs : user_id
     learning_tasks {
         Integer plan_id FK
         String skill
@@ -198,8 +198,8 @@ erDiagram
         DateTime created_at
         DateTime updated_at
     }
-    users ||--o{ resumes : user_id
     documents ||--o{ resumes : document_id
+    users ||--o{ resumes : user_id
     interview_responses {
         Integer question_id FK
         Text body
@@ -218,8 +218,8 @@ erDiagram
         DateTime created_at
         DateTime updated_at
     }
-    resumes ||--o{ job_matches : resume_id
     jobs ||--o{ job_matches : job_id
+    resumes ||--o{ job_matches : resume_id
     users ||--o{ job_matches : user_id
     resume_analyses {
         Integer resume_id FK
@@ -238,6 +238,6 @@ erDiagram
         DateTime created_at
         DateTime updated_at
     }
-    users ||--o{ saved_jobs : user_id
     jobs ||--o{ saved_jobs : job_id
+    users ||--o{ saved_jobs : user_id
 ```

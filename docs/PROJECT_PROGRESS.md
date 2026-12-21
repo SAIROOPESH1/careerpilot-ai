@@ -29,3 +29,8 @@ Created a fictional local account via REST, uploaded .storage/sample.docx and si
 
 ## PDF report downloads
 Replaced the shared Streamlit JSON download with in-memory ReportLab PDFs for resume analysis, job comparison and mock interview reports. Updated frontend dependency files and README. Verified the three live PDF buttons, inspected Poppler renders, and tested escaped content, missing scores and multipage answers. The first long answer test revealed unnecessary page breaks. Reserving only heading space fixed the issue. Final python -m pytest -q passed 36 tests in 68.46s. Ruff, Alembic check and uv pip check passed. Sample PDF stays outside Git. No remaining PDF blockers. Next external checks remain those in RESUME_CONTINUATION.md.
+
+## GitHub publication checks
+Created the private SAIROOPESH1/careerpilot-ai GitHub repository and configured origin with user authorization. Checked the six existing commits for tracked environment files, local data, exported reports and common secret patterns. No matches were found. The production database, demo state and virtual environment remain outside Git.
+
+Pre-push verification passed 36 tests on Python 3.12, Ruff lint and formatting, Alembic schema checks, uv compatibility for 153 packages, and the real MiniLM and Chroma API smoke test. Regenerated REST and ER references. Sorted foreign keys before rendering so the ER diagram no longer changes order between runs. Next verify the remote main commit and the GitHub Actions test and MySQL migration job. Live provider credentials and cloud deployment are outside this check.
