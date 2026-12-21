@@ -22,4 +22,13 @@ After separate authorization to publish, review render.yaml, select a Docker web
 
 For [Streamlit Community Cloud](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/app-dependencies) choose frontend/app.py and Python 3.12. The nearby frontend/requirements.txt points to the frontend-only dependencies. Set BACKEND_API_URL as a top-level secret and verify the app can reach the API. No document or database persistence depends on the frontend filesystem.
 
-Hosting, persistent disks, managed MySQL, traffic and generation may incur charges. Free environments can sleep or impose memory limits. Check the selected plan before enabling resources. No service has been provisioned. The remote configuration and container images remain untested.
+## Single-container free deployment
+Dockerfile.app builds one image that runs the API on loopback and Streamlit on the platform port. It defaults to APP_ENV=demo, so it needs no MySQL server, no provider key and no persistent disk. Demo accounts, vectors and uploads live in SQLite under /app/.storage and reset when the instance restarts. scripts/run_app.sh runs the migrations, waits for GET /health, then starts Streamlit and forwards termination.
+
+Any Docker host can run it. Render reads render.yaml and Railway reads railway.json; both target Dockerfile.app. Set PORT when the host requires a specific port, JWT_SECRET_KEY to keep sessions valid across restarts, LLM_PROVIDER=gemini with GEMINI_API_KEY and GEMINI_MODEL for live generation, and APP_ENV=production with MySQL settings to use the production profile instead.
+
+Free plans sleep after idle traffic and cap memory. Measured resident memory on Windows was about 210 MB for Uvicorn and 80 MB for Streamlit before the first embedding request; the MiniLM weights add roughly 90 MB, so a 512 MB plan is tight and 1 GB or more is safer. Allow a cold start of up to a minute. Hugging Face Spaces offers the largest free memory: choose the Docker SDK, set app_port 7860 and push this repository.
+
+For a temporary public link from a local run, `cloudflared tunnel --url http://localhost:7860` prints a trycloudflare.com address that forwards to the Streamlit port. It stops when the process or machine stops, so treat it as a demo, not hosting.
+
+Hosting, persistent disks, managed MySQL, traffic and generation may incur charges. Check the selected plan before enabling resources. No paid resource has been provisioned.

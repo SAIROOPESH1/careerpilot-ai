@@ -1,20 +1,42 @@
 services:
+  # Free single-container demo: FastAPI on loopback plus Streamlit on the
+  # platform port. No external database, provider key or persistent disk.
+  # Demo data is SQLite under /app/.storage and resets when the service restarts.
   - type: web
-    name: careerpilot-api
+    name: careerpilot-app
     runtime: docker
-    dockerfilePath: ./Dockerfile.backend
-    healthCheckPath: /health
-    autoDeploy: false
-    disk:
-      name: careerpilot-vectors
-      mountPath: /app/.storage
-      sizeGB: 1
+    dockerfilePath: ./Dockerfile.app
+    healthCheckPath: /_stcore/health
+    plan: free
+    autoDeploy: true
     envVars:
       - key: APP_ENV
-        value: production
-      - key: DATABASE_URL
-        sync: false
+        value: demo
+      - key: BACKEND_API_URL
+        value: http://127.0.0.1:8000
       - key: JWT_SECRET_KEY
         generateValue: true
-      - key: CHROMA_PERSIST_DIRECTORY
-        value: /app/.storage/chroma
+      - key: LLM_PROVIDER
+        value: offline
+
+  # Production API. Uncomment, attach a disk at /app/.storage and supply MySQL
+  # and provider settings before enabling. See docs/DEPLOYMENT.md.
+  # - type: web
+  #   name: careerpilot-api
+  #   runtime: docker
+  #   dockerfilePath: ./Dockerfile.backend
+  #   healthCheckPath: /health
+  #   autoDeploy: false
+  #   disk:
+  #     name: careerpilot-vectors
+  #     mountPath: /app/.storage
+  #     sizeGB: 1
+  #   envVars:
+  #     - key: APP_ENV
+  #       value: production
+  #     - key: DATABASE_URL
+  #       sync: false
+  #     - key: JWT_SECRET_KEY
+  #       generateValue: true
+  #     - key: CHROMA_PERSIST_DIRECTORY
+  #       value: /app/.storage/chroma
