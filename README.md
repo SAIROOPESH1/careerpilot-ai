@@ -80,6 +80,10 @@ erDiagram
 ## Configuration and production setup
 Copy [.env.example](.env.example) to .env. Set APP_ENV=production, supply a random JWT_SECRET_KEY of at least 32 characters and provision an empty MySQL database. Set MYSQL_HOST, MYSQL_PORT, MYSQL_DATABASE, MYSQL_USER and MYSQL_PASSWORD or a mysql+pymysql DATABASE_URL. Run Alembic before starting. See [deployment](docs/DEPLOYMENT.md) for TLS, persistence, secrets, Docker Compose, Render and Streamlit Community Cloud. For a free public demo without a database or provider key, build [Dockerfile.app](Dockerfile.app): it serves the API on loopback and Streamlit on the platform port in demo mode, and render.yaml and railway.json already target it. On Windows, `scripts/serve_public.ps1` publishes the same demo temporarily through a cloudflared quick tunnel.
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/SAIROOPESH1/careerpilot-ai)
+
+Render reads [render.yaml](render.yaml): one free Docker web service from [Dockerfile.app](Dockerfile.app) in demo mode, with a generated JWT secret and no database, disk or provider key to configure. The free instance sleeps after idle traffic, so allow a cold start. Vercel is not suitable: its functions cap the bundle below torch alone and Streamlit needs a long-lived WebSocket server. Streamlit Community Cloud cannot run the FastAPI backend, so it would need BACKEND_API_URL pointing at a separately hosted API.
+
 Gemini is the default provider. Configure both GEMINI_API_KEY and GEMINI_MODEL or use LLM_PROVIDER=openai and the equivalent OPENAI_* values. The API checks the configured model with its provider. Missing configuration, unavailable models and invalid outputs use labeled [Local] guidance. Set LLM_PROVIDER=offline to avoid generation requests. Never place provider secrets in Streamlit Cloud. Review [security](docs/SECURITY.md) before uploading personal data.
 
 ## Testing
