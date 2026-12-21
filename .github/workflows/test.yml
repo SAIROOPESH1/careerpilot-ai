@@ -5,15 +5,6 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    services:
-      mysql:
-        image: mysql:8.4
-        env:
-          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
-          MYSQL_ROOT_HOST: "%"
-          MYSQL_DATABASE: careerpilot
-        ports: ["3306:3306"]
-        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-retries=20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,9 +13,27 @@ jobs:
       - run: python -m pip install uv && uv pip install --system --torch-backend cpu -r requirements.txt
       - run: ruff check . && python -m pytest -q
       - name: Verify migrations on disposable MySQL
-        env:
-          DATABASE_URL: mysql+pymysql://root@127.0.0.1/careerpilot
+        shell: bash
         run: |
+          set -euo pipefail
+          export MYSQL_PASSWORD=$(python -c 'import secrets;print(secrets.token_hex(24))')
+          echo "::add-mask::$MYSQL_PASSWORD"
+          docker run -d --name careerpilot-ci -p 127.0.0.1:3306:3306 \
+            -e MYSQL_RANDOM_ROOT_PASSWORD=yes -e MYSQL_USER=pilot_ci \
+            -e MYSQL_PASSWORD -e MYSQL_DATABASE=careerpilot mysql:8.4
+          trap 'docker rm -fv careerpilot-ci >/dev/null' EXIT
+          for attempt in {1..60}; do
+            if docker exec careerpilot-ci sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u pilot_ci careerpilot -e "SELECT 1"' 2>/dev/null; then
+              break
+            fi
+            if [[ "$attempt" == 60 ]]; then
+              echo "::error::MySQL did not become ready within two minutes"
+              exit 1
+            fi
+            sleep 2
+          done
+          export APP_ENV=production MYSQL_HOST=127.0.0.1 MYSQL_USER=pilot_ci MYSQL_DATABASE=careerpilot
           export JWT_SECRET_KEY=$(python -c 'import secrets;print(secrets.token_urlsafe(48))')
           alembic upgrade head
           alembic check
+          python -c 'from backend.main import health; assert health()["database"] == "mysql"'
