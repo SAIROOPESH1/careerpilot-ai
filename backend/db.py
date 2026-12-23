@@ -5,7 +5,12 @@ from sqlalchemy.orm import sessionmaker
 from .config import cfg
 
 engine = create_engine(
-    cfg.url, pool_pre_ping=True, pool_recycle=1800, hide_parameters=True
+    cfg.url,
+    pool_pre_ping=True,
+    pool_recycle=1800,
+    hide_parameters=True,
+    pool_size=4,
+    max_overflow=0,
 )
 if engine.dialect.name == "sqlite":
 
