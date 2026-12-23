@@ -1,42 +1,30 @@
 services:
-  # Free single-container demo: FastAPI on loopback plus Streamlit on the
-  # platform port. No external database, provider key or persistent disk.
-  # Demo data is SQLite under /app/.storage and resets when the service restarts.
   - type: web
-    name: careerpilot-app
-    runtime: docker
-    dockerfilePath: ./Dockerfile.app
-    healthCheckPath: /_stcore/health
+    name: careerpilot-api
+    runtime: python
     plan: free
-    autoDeploy: true
+    buildCommand: pip install -r requirements-render.txt
+    startCommand: alembic upgrade head && uvicorn backend.main:app --host 0.0.0.0 --port $PORT --workers 1 --no-access-log
+    healthCheckPath: /health
+    autoDeploy: false
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.12
       - key: APP_ENV
-        value: demo
-      - key: BACKEND_API_URL
-        value: http://127.0.0.1:8000
+        value: production
+      - key: DATABASE_URL
+        sync: false
       - key: JWT_SECRET_KEY
         generateValue: true
+      - key: EMBEDDING_MODEL
+        value: ""
       - key: LLM_PROVIDER
-        value: offline
-
-  # Production API. Uncomment, attach a disk at /app/.storage and supply MySQL
-  # and provider settings before enabling. See docs/DEPLOYMENT.md.
-  # - type: web
-  #   name: careerpilot-api
-  #   runtime: docker
-  #   dockerfilePath: ./Dockerfile.backend
-  #   healthCheckPath: /health
-  #   autoDeploy: false
-  #   disk:
-  #     name: careerpilot-vectors
-  #     mountPath: /app/.storage
-  #     sizeGB: 1
-  #   envVars:
-  #     - key: APP_ENV
-  #       value: production
-  #     - key: DATABASE_URL
-  #       sync: false
-  #     - key: JWT_SECRET_KEY
-  #       generateValue: true
-  #     - key: CHROMA_PERSIST_DIRECTORY
-  #       value: /app/.storage/chroma
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"

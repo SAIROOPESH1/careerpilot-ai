@@ -37,3 +37,17 @@ def test_sections_end_at_next_heading():
         "Certifications": "Workshop",
     }
     assert ". —" not in result["bullet"]
+
+
+def test_disabled_embeddings_delete_without_vector_store(monkeypatch):
+    from types import SimpleNamespace
+
+    from rag import retrieval
+
+    monkeypatch.setattr(retrieval.cfg, "embedding_model", "")
+
+    def unavailable():
+        raise AssertionError("Free profile must not open a vector store")
+
+    monkeypatch.setattr(retrieval, "collection", unavailable)
+    retrieval.remove(SimpleNamespace(indexed=1, user_id=1, id=1))

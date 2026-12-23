@@ -54,7 +54,7 @@ def index(doc):
 
 
 def remove(doc):
-    if doc.indexed:
+    if doc.indexed and cfg.embedding_model:
         with lock:
             collection().delete(where=scope(doc.user_id, doc.id))
 

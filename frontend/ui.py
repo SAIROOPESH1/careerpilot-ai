@@ -38,7 +38,9 @@ def api(path, method="GET", body=None, **kwargs):
             method, BASE + path, json=body, headers=headers, timeout=100, **kwargs
         )
     except httpx.HTTPError:
-        st.error("API unavailable. Start the backend and check BACKEND_API_URL.")
+        st.error(
+            "The service is starting or temporarily unavailable. Please try again shortly."
+        )
         st.stop()
     if r.status_code == 401 and ss.get("token"):
         ss.clear()
